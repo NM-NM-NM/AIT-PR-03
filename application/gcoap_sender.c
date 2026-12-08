@@ -31,7 +31,7 @@
 #include "shell.h"
 #include "uri_parser.h"
 
-#include "gcoap_example.h"
+#include "RIOT-AIT-PR/examples/networking/coap/gcoap/gcoap_example.h"
 
 #define ENABLE_DEBUG 0
 #include "debug.h"

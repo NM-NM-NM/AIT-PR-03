@@ -16,4 +16,13 @@ DEVELHELP ?= 1
 # Change this to 0 show compiler invocation lines by default:
 QUIET ?= 1
 
+SRC = main.c
+SRC += application/gcoap_receiver.c
+SRC += application/gcoap_sender.c
+SRC += application/saul_receiver.c
+
+USEMODULE += gcoap
+USEMODULE += sock_udp
+USEMODULE += shell
+
 include $(RIOTBASE)/Makefile.include

@@ -15,9 +15,10 @@
  * of the program. A return value of 0 indicates that the program has finished
  * successfully.
  */
-int main(void)
+int hello_world(void)
 {
     puts("Hello World!");
+    puts("Jo");
 
     return 0;
 }

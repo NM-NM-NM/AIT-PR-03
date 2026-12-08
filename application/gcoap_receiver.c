@@ -32,7 +32,7 @@
 #include "shell.h"
 #include "time_units.h"
 
-#include "gcoap_example.h"
+#include "RIOT-AIT-PR/examples/networking/coap/gcoap/gcoap_example.h"
 
 #define ENABLE_DEBUG 0
 #include "debug.h"
@@ -67,7 +67,7 @@ static ssize_t _stats_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_re
 static ssize_t _riot_board_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len,
                                    coap_request_ctx_t *ctx);
 static ssize_t _temperature_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx);
-static ssize_t _led_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx);
+// static ssize_t _led_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx);
 #if IS_USED(MODULE_PERIPH_RTC)
 static ssize_t _rtc_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx);
 #endif
@@ -77,7 +77,7 @@ static const coap_resource_t _resources[] = {
     { "/cli/stats", COAP_GET | COAP_PUT, _stats_handler, NULL },
     { "/riot/board", COAP_GET, _riot_board_handler, NULL },
     { "/temperature", COAP_GET, _temperature_handler, NULL},
-    { "/led", COAP_GET | COAP_PUT, _led_handler, NULL},
+    // { "/led", COAP_GET | COAP_PUT, _led_handler, NULL},
 #if IS_USED(MODULE_PERIPH_RTC)
     { "/rtc", COAP_GET, _rtc_handler, NULL },
 #endif
@@ -244,7 +244,7 @@ static ssize_t _temperature_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, c
 
     /* write the temperature in the response buffer */
     if (pdu->payload_len >= sizeof(temperature)) {
-        memcpy(pdu->payload, temperature, sizeof(temperature));
+        memcpy(pdu->payload, &temperature, sizeof(temperature));
         return resp_len + sizeof(temperature);
     }
     else {
@@ -253,10 +253,11 @@ static ssize_t _temperature_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, c
     }
 }
 
-static ssize_t _led_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx)
-{
-    (void) ctx;
-}
+// static ssize_t _led_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx)
+// {
+//     (void) ctx;
+// 
+// }
 
 void notify_observers(void)
 {

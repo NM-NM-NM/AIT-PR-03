@@ -1,3 +1,4 @@
+#include "saul_receiver.h"
 #include <stdio.h>
 
 #include "board.h"
@@ -5,9 +6,6 @@
 #include "ztimer.h"
 
 saul_reg_t *temperature_sensor;
-
-static void saul_init();
-static void saul_get_temperature(phydat_t *temperature);
 
 
 
@@ -61,7 +59,7 @@ static void saul_get_temperature(phydat_t *temperature);
 
 
 
-static void saul_init()
+void saul_init(void)
 {
     ztimer_sleep(ZTIMER_MSEC, 5000);
     puts("starting saul ...");
@@ -83,7 +81,7 @@ static void saul_init()
     }
 }
 
-static void get_temperature(phydat_t *temperature)
+void get_temperature(phydat_t *temperature)
 {
     /*
      * Read the temperature sensor
