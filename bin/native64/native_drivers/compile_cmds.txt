@@ -1,0 +1,13 @@
+SRC: native-led.c
+SRC_NO_LTO: 
+SRCXX: 
+CURDIR: /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/boards/common/native/drivers
+CFLAGS: -DDEVELHELP -Werror -Wall -Wextra -g3 -Og -U_FORTIFY_SOURCE -std=gnu11 -m64 -fstack-protector-all -D_GNU_SOURCE -ffunction-sections -fdata-sections -DDEBUG_ASSERT_VERBOSE -DRIOT_APPLICATION=\"AIT-PR-03\" -DBOARD_NATIVE64=\"native64\" -DRIOT_BOARD=BOARD_NATIVE64 -DCPU_NATIVE=\"native\" -DRIOT_CPU=CPU_NATIVE -fwrapv -Wstrict-overflow -fno-common -ffunction-sections -fdata-sections -Wall -Wextra -Wmissing-include-dirs -fno-delete-null-pointer-checks -fdiagnostics-color -Wstrict-prototypes -Wold-style-definition -gz -Wformat=2 -Wformat-overflow -Wformat-truncation -fmacro-prefix-map=/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/= -fdebug-prefix-map=/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/= -Wcast-align -include '/home/oknos/ait/AIT-PR-03/bin/native64/riotbuild/riotbuild.h'
+LTOFLAGS: 
+INCLUDES: -I/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/cpu/native/include/ -I/home/oknos/ait/AIT-PR-03  -I/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/core/lib/include -I/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/core/include -I/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/drivers/include -I/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/sys/include  -I/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/cpu/native/include -I/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/boards/common/native/include/ -DNATIVE_INCLUDES -I/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/cpu/native/include/ -I/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/core/lib/include/ -I/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/core/include/ -I/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/sys/include/ -I/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/drivers/include/ -I/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/sys/auto_init/include -I/home/oknos/ait/AIT-PR-03/bin/native64/preprocessor
+CXXFLAGS: -DDEVELHELP -Werror -Wall -Wextra -g3 -Og -U_FORTIFY_SOURCE -m64 -fstack-protector-all -D_GNU_SOURCE -ffunction-sections -fdata-sections -DDEBUG_ASSERT_VERBOSE -DRIOT_APPLICATION=\"AIT-PR-03\" -DBOARD_NATIVE64=\"native64\" -DRIOT_BOARD=BOARD_NATIVE64 -DCPU_NATIVE=\"native\" -DRIOT_CPU=CPU_NATIVE -fwrapv -Wstrict-overflow -fno-common -ffunction-sections -fdata-sections -Wall -Wextra -Wmissing-include-dirs -fno-delete-null-pointer-checks -fdiagnostics-color -gz -Wformat=2 -Wformat-overflow -Wformat-truncation -fmacro-prefix-map=/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/= -fdebug-prefix-map=/home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/= -Wcast-align -include '/home/oknos/ait/AIT-PR-03/bin/native64/riotbuild/riotbuild.h' -std=c++14 -Wno-missing-field-initializers
+CXXINCLUDES: 
+CC: gcc
+CXX: g++
+TARGET_ARCH: 
+TARGET_ARCH_LLVM: 
