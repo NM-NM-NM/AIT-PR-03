@@ -287,6 +287,7 @@ static ssize_t _led_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_requ
 
     switch (method_flag) {
         case COAP_GET:
+            (void)ctx;
             size_t resp_len = coap_opt_finish(pdu, COAP_OPT_FINISH_PAYLOAD);
 
             phydat_t led_status;
