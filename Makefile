@@ -22,7 +22,12 @@ SRC += application/gcoap_sender.c
 SRC += application/saul_receiver.c
 
 USEMODULE += gcoap
-USEMODULE += sock_udp
+USEMODULE += gnrc_sock_udp
+USEMODULE += gnrc_ipv6_default
+USEMODULE += od
+USEMODULE += phydat
+USEMODULE += saul_reg
 USEMODULE += shell
+USEMODULE += uri_parser
 
 include $(RIOTBASE)/Makefile.include

@@ -70,7 +70,7 @@ void saul_init(void)
     /* Exit if we can't find a temperature sensor */
     if (!temperature_sensor) {
         puts("No temperature sensor found");
-        return 1;
+        return;
     }
     else {
         /*
@@ -81,21 +81,21 @@ void saul_init(void)
     }
 }
 
-void get_temperature(phydat_t *temperature)
+void saul_get_temperature(phydat_t *temperature)
 {
     /*
      * Read the temperature sensor
      * and store the result in the temperature variable
      * saul_reg_read returns the dimension of the data read (1 in this case)
      */
-    int dimension = saul_reg_read(temperature_sensor, &temperature);
+    int dimension = saul_reg_read(temperature_sensor, temperature);
 
     /* If the read was successful (1+ Dimensions), print the temperature */
     if (dimension <= 0) {
         puts("Error reading temperature sensor");
-        return 1;
+        return;
     }
 
     /* Dump the temperature to the console */
-    phydat_dump(&temperature, dimension);
+    phydat_dump(temperature, dimension);
 }
