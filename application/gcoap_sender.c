@@ -44,6 +44,8 @@
 #define CONFIG_URI_MAX      128
 #endif
 
+#define MAIN_QUEUE_SIZE (4)
+
 static sock_udp_ep_t _proxy_remote;
 static char _proxy_uri[CONFIG_URI_MAX];
 
@@ -67,6 +69,18 @@ static gcoap_socket_type_t _get_tl(const char *uri);
 static ssize_t _send(uint8_t *buf, size_t len, const sock_udp_ep_t *remote,
                      void *ctx, gcoap_socket_type_t tl);
 
+static msg_t _main_msg_queue[MAIN_QUEUE_SIZE];
+
+void gcoap_client_init(void)
+{
+    /* for the thread running the shell */
+    msg_init_queue(_main_msg_queue, MAIN_QUEUE_SIZE);
+
+    /* start shell */
+    puts("All up, running the shell now");
+    char line_buf[SHELL_DEFAULT_BUFSIZE];
+    shell_run(NULL, line_buf, SHELL_DEFAULT_BUFSIZE);
+}
 /*
  * Response callback.
  */

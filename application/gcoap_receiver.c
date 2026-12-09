@@ -39,6 +39,8 @@
 
 #include "saul_receiver.h"
 
+#define MAIN_QUEUE_SIZE (4)
+
 #if IS_USED(MODULE_GCOAP_DTLS)
 #include "net/credman.h"
 #include "net/dsm.h"
@@ -61,13 +63,14 @@ static const credman_credential_t credential = {
 };
 #endif
 
+
 static ssize_t _encode_link(const coap_resource_t *resource, char *buf,
                             size_t maxlen, coap_link_encoder_ctx_t *context);
 static ssize_t _stats_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx);
 static ssize_t _riot_board_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len,
                                    coap_request_ctx_t *ctx);
 static ssize_t _temperature_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx);
-// static ssize_t _led_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx);
+static ssize_t _led_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx);
 #if IS_USED(MODULE_PERIPH_RTC)
 static ssize_t _rtc_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx);
 #endif
@@ -77,7 +80,7 @@ static const coap_resource_t _resources[] = {
     { "/cli/stats", COAP_GET | COAP_PUT, _stats_handler, NULL },
     { "/riot/board", COAP_GET, _riot_board_handler, NULL },
     { "/temperature", COAP_GET, _temperature_handler, NULL},
-    // { "/led", COAP_GET | COAP_PUT, _led_handler, NULL},
+    { "/led", COAP_GET | COAP_PUT, _led_handler, NULL},
 #if IS_USED(MODULE_PERIPH_RTC)
     { "/rtc", COAP_GET, _rtc_handler, NULL },
 #endif
@@ -96,6 +99,18 @@ static gcoap_listener_t _listener = {
     NULL,
     NULL
 };
+
+
+// static msg_t _main_msg_queue[MAIN_QUEUE_SIZE];
+
+void gcoap_server_init(void)
+{
+    /* for the thread running the shell */
+    // msg_init_queue(_main_msg_queue, MAIN_QUEUE_SIZE);
+    server_init();
+    puts("gcoap server init");
+
+}
 
 /* Adds link format params to resource list */
 static ssize_t _encode_link(const coap_resource_t *resource, char *buf,
@@ -197,17 +212,27 @@ static ssize_t _stats_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_re
             return resp_len;
 
         case COAP_PUT:
-            /* convert the payload to an integer and update the internal
-               value */
-            if (pdu->payload_len <= 5) {
-                char payload[6] = { 0 };
-                memcpy(payload, (char *)pdu->payload, pdu->payload_len);
-                req_count = (uint16_t)strtoul(payload, NULL, 10);
-                return gcoap_response(pdu, buf, len, COAP_CODE_CHANGED);
-            }
-            else {
+            /* Set all RGB channels to the received brightness value. */
+            if (pdu->payload_len == 0 || pdu->payload_len > 3) {
                 return gcoap_response(pdu, buf, len, COAP_CODE_BAD_REQUEST);
             }
+
+            char payload[4] = { 0 };
+            memcpy(payload, pdu->payload, pdu->payload_len);
+
+            char *end = NULL;
+            long value = strtol(payload, &end, 10);
+            if (*end != '\0' || value < 0 || value > UINT8_MAX) {
+                return gcoap_response(pdu, buf, len, COAP_CODE_BAD_REQUEST);
+            }
+
+            phydat_t led_status = {
+                .val = { (int16_t)value, (int16_t)value, (int16_t)value },
+                .unit = 0,
+                .scale = 0
+            };
+            saul_set_led(&led_status);
+            return gcoap_response(pdu, buf, len, COAP_CODE_CHANGED);
     }
 
     return 0;
@@ -253,11 +278,47 @@ static ssize_t _temperature_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, c
     }
 }
 
-// static ssize_t _led_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx)
-// {
-//     (void) ctx;
-// 
-// }
+static ssize_t _led_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx)
+{
+    (void)ctx;
+
+    /* read coap method type in packet */
+    unsigned method_flag = coap_method2flag(coap_get_code_detail(pdu));
+
+    switch (method_flag) {
+        case COAP_GET:
+            size_t resp_len = coap_opt_finish(pdu, COAP_OPT_FINISH_PAYLOAD);
+
+            phydat_t led_status;
+            saul_get_temperature(&led_status);
+
+            /* write the temperature in the response buffer */
+            if (pdu->payload_len >= sizeof(led_status)) {
+                memcpy(pdu->payload, &led_status, sizeof(led_status));
+                return resp_len + sizeof(led_status);
+            }
+            else {
+                puts("gcoap_cli: msg buffer too small");
+                return gcoap_response(pdu, buf, len, COAP_CODE_INTERNAL_SERVER_ERROR);
+            }
+
+        case COAP_PUT:
+            /* convert the payload to an integer and update the internal
+               value */
+            if (pdu->payload_len <= 5) {
+                char payload[6] = { 0 };
+                memcpy(payload, (char *)pdu->payload, pdu->payload_len);
+                req_count = (uint16_t)strtoul(payload, NULL, 10);
+                return gcoap_response(pdu, buf, len, COAP_CODE_CHANGED);
+            }
+            else {
+                return gcoap_response(pdu, buf, len, COAP_CODE_BAD_REQUEST);
+            }
+    }
+
+    return 0;
+
+}
 
 void notify_observers(void)
 {

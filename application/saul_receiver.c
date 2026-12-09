@@ -6,6 +6,7 @@
 #include "ztimer.h"
 
 saul_reg_t *temperature_sensor;
+saul_reg_t *led;
 
 
 
@@ -66,6 +67,7 @@ void saul_init(void)
 
     /* Define our temperature sensor */
     temperature_sensor = saul_reg_find_type(SAUL_SENSE_TEMP);
+    led = saul_reg_find_type(SAUL_ACT_LED_RGB);
 
     /* Exit if we can't find a temperature sensor */
     if (!temperature_sensor) {
@@ -98,4 +100,42 @@ void saul_get_temperature(phydat_t *temperature)
 
     /* Dump the temperature to the console */
     phydat_dump(temperature, dimension);
+}
+
+void saul_get_led(phydat_t *led_data)
+{
+    /*
+     * Read the temperature sensor
+     * and store the result in the temperature variable
+     * saul_reg_read returns the dimension of the data read (1 in this case)
+     */
+    int dimension = saul_reg_read(led, led_data);
+
+    /* If the read was successful (1+ Dimensions), print the temperature */
+    if (dimension <= 0) {
+        puts("Error reading led status");
+        return;
+    }
+
+    /* Dump the temperature to the console */
+    phydat_dump(led_data, dimension);
+}
+
+void saul_set_led(phydat_t *led_data)
+{
+    /*
+     * Read the temperature sensor
+     * and store the result in the temperature variable
+     * saul_reg_read returns the dimension of the data read (1 in this case)
+     */
+    int dimension = saul_reg_write(led, led_data);
+
+    /* If the read was successful (1+ Dimensions), print the temperature */
+    if (dimension <= 0) {
+        puts("Error setting led status");
+        return;
+    }
+
+    /* Dump the temperature to the console */
+    phydat_dump(led_data, dimension);
 }

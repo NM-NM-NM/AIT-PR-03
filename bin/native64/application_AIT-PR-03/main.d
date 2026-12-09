@@ -28,7 +28,6 @@
  /usr/include/x86_64-linux-gnu/bits/floatn-common.h \
  /usr/include/x86_64-linux-gnu/bits/stdio.h \
  /home/oknos/ait/AIT-PR-03/application/gcoap_receiver.h \
- /home/oknos/ait/AIT-PR-03/application/saul_receiver.h \
  /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/sys/include/phydat.h \
  /usr/lib/gcc/x86_64-linux-gnu/15/include/stdint.h /usr/include/stdint.h \
  /usr/include/x86_64-linux-gnu/bits/wchar.h \
@@ -63,7 +62,9 @@
  /usr/include/x86_64-linux-gnu/bits/atomic_wide_counter.h \
  /usr/include/x86_64-linux-gnu/bits/struct_mutex.h \
  /usr/include/x86_64-linux-gnu/bits/struct_rwlock.h \
- /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/core/lib/include/modules.h
+ /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/core/lib/include/modules.h \
+ /home/oknos/ait/AIT-PR-03/application/saul_receiver.h \
+ /home/oknos/ait/AIT-PR-03/application/gcoap_sender.h
 /usr/include/stdc-predef.h:
 /home/oknos/ait/AIT-PR-03/bin/native64/riotbuild/riotbuild.h:
 /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/core/include/stdio.h:
@@ -94,7 +95,6 @@
 /usr/include/x86_64-linux-gnu/bits/floatn-common.h:
 /usr/include/x86_64-linux-gnu/bits/stdio.h:
 /home/oknos/ait/AIT-PR-03/application/gcoap_receiver.h:
-/home/oknos/ait/AIT-PR-03/application/saul_receiver.h:
 /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/sys/include/phydat.h:
 /usr/lib/gcc/x86_64-linux-gnu/15/include/stdint.h:
 /usr/include/stdint.h:
@@ -133,3 +133,5 @@
 /usr/include/x86_64-linux-gnu/bits/struct_mutex.h:
 /usr/include/x86_64-linux-gnu/bits/struct_rwlock.h:
 /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/core/lib/include/modules.h:
+/home/oknos/ait/AIT-PR-03/application/saul_receiver.h:
+/home/oknos/ait/AIT-PR-03/application/gcoap_sender.h:
