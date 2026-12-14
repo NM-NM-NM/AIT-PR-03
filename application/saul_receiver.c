@@ -8,6 +8,21 @@
 saul_reg_t *temperature_sensor;
 saul_reg_t *led;
 
+static unsigned saul_count_by_type(uint8_t type)
+{
+    saul_reg_t *dev = saul_reg;
+    unsigned count = 0;
+
+    while (dev) {
+        if (dev->driver->type == type) {
+            count++;
+        }
+        dev = dev->next;
+    }
+
+    return count;
+}
+
 
 
 // int main(void)
@@ -69,17 +84,21 @@ void saul_init(void)
     temperature_sensor = saul_reg_find_type(SAUL_SENSE_TEMP);
     led = saul_reg_find_type(SAUL_ACT_LED_RGB);
 
-    /* Exit if we can't find a temperature sensor */
-    if (!temperature_sensor) {
-        puts("No temperature sensor found");
+    unsigned temperature_sensor_count = saul_count_by_type(SAUL_SENSE_TEMP);
+
+    if (temperature_sensor_count == 0) {
+        puts("Error: No temperature sensor found");
         return;
     }
+
+    if (temperature_sensor_count > 1) {
+        printf("Error: %u temperature sensors found; using the first one: %s\n",
+               temperature_sensor_count,
+               temperature_sensor->name ? temperature_sensor->name : "(no name)");
+    }
     else {
-        /*
-         * Otherwise print the name of the temperature sensor
-         * and continue the program
-         */
-        printf("Temperature sensor found: %s\n", temperature_sensor->name);
+        printf("Temperature sensor found: %s\n",
+               temperature_sensor->name ? temperature_sensor->name : "(no name)");
     }
 }
 
