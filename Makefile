@@ -27,6 +27,7 @@ USEMODULE += gnrc_ipv6_default
 USEMODULE += od
 USEMODULE += phydat
 USEMODULE += saul_reg
+USEMODULE += saul_default
 USEMODULE += shell
 USEMODULE += uri_parser
 
