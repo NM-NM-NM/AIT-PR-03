@@ -8,10 +8,7 @@
  * @{
  *
  * @file
- * @brief       gcoap CLI support
- *
- * @author      Ken Bannister <kb2ma@runbox.com>
- * @author      Hauke Petersen <hauke.petersen@fu-berlin.de>
+ * @brief       gcoap resources for board sensors and actuators
  *
  * @}
  */
@@ -21,17 +18,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
-#include "event/periodic_callback.h"
-#include "event/thread.h"
 #include "fmt.h"
 #include "net/gcoap.h"
-#include "net/utils.h"
-#include "od.h"
-#include "periph/rtc.h"
-#include "shell.h"
-#include "time_units.h"
 
 #include "RIOT-AIT-PR/examples/networking/coap/gcoap/gcoap_example.h"
 
@@ -40,14 +29,11 @@
 
 #include "saul_receiver.h"
 
-#define MAIN_QUEUE_SIZE (4)
-
 #if IS_USED(MODULE_GCOAP_DTLS)
 #include "net/credman.h"
 #include "net/dsm.h"
 #include "tinydtls_keys.h"
 
-/* Example credential tag for credman. Tag together with the credential type needs to be unique. */
 #define GCOAP_DTLS_CREDENTIAL_TAG 10
 
 static const uint8_t psk_id_0[] = PSK_DEFAULT_IDENTITY;
@@ -64,32 +50,52 @@ static const credman_credential_t credential = {
 };
 #endif
 
-
 static ssize_t _encode_link(const coap_resource_t *resource, char *buf,
                             size_t maxlen, coap_link_encoder_ctx_t *context);
-static ssize_t _stats_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx);
-static ssize_t _riot_board_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len,
+static ssize_t _riot_board_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
                                    coap_request_ctx_t *ctx);
-static ssize_t _temperature_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx);
-static ssize_t _led_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx);
-#if IS_USED(MODULE_PERIPH_RTC)
-static ssize_t _rtc_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx);
-#endif
+static ssize_t _stats_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
+                              coap_request_ctx_t *ctx);
+static ssize_t _saul_request_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
+                                     coap_request_ctx_t *ctx);
+static ssize_t _temperature_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
+                                    coap_request_ctx_t *ctx);
+static ssize_t _switch_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
+                            coap_request_ctx_t *ctx);
+static ssize_t _humidity_handler(coap_pkt_t *, uint8_t *, size_t, coap_request_ctx_t *);
+static ssize_t _pressure_handler(coap_pkt_t *, uint8_t *, size_t, coap_request_ctx_t *);
+static ssize_t _ambient_light_handler(coap_pkt_t *, uint8_t *, size_t, coap_request_ctx_t *);
+static ssize_t _proximity_handler(coap_pkt_t *, uint8_t *, size_t, coap_request_ctx_t *);
+static ssize_t _magnetometer_handler(coap_pkt_t *, uint8_t *, size_t, coap_request_ctx_t *);
+static ssize_t _accelerometer_handler(coap_pkt_t *, uint8_t *, size_t, coap_request_ctx_t *);
+static ssize_t _gyroscope_handler(coap_pkt_t *, uint8_t *, size_t, coap_request_ctx_t *);
+static ssize_t _button_handler(coap_pkt_t *, uint8_t *, size_t, coap_request_ctx_t *);
 
-/* CoAP resources. Must be sorted by path (ASCII order). */
+static const saul_selector_t _temperature = { .type = SAUL_SENSE_TEMP };
+static const saul_selector_t _humidity = { .type = SAUL_SENSE_HUM };
+static const saul_selector_t _pressure = { .type = SAUL_SENSE_PRESS };
+static const saul_selector_t _ambient_light = { .type = SAUL_SENSE_LIGHT };
+static const saul_selector_t _proximity = { .type = SAUL_SENSE_PROXIMITY };
+static const saul_selector_t _magnetometer = { .type = SAUL_SENSE_MAG };
+static const saul_selector_t _accelerometer = { .type = SAUL_SENSE_ACCEL };
+static const saul_selector_t _gyroscope = { .type = SAUL_SENSE_GYRO };
+static const saul_selector_t _button = { .type = SAUL_SENSE_BTN };
+static const saul_selector_t _switch = { .type = SAUL_ACT_SWITCH };
+
+/* CoAP resources must be sorted by path (ASCII order). */
 static const coap_resource_t _resources[] = {
+    { "/accelerometer", COAP_GET, _accelerometer_handler, (void *)&_accelerometer },
+    { "/ambient-light", COAP_GET, _ambient_light_handler, (void *)&_ambient_light },
+    { "/button", COAP_GET, _button_handler, (void *)&_button },
     { "/cli/stats", COAP_GET | COAP_PUT, _stats_handler, NULL },
-    { "/led", COAP_GET | COAP_PUT, _led_handler, NULL },
-    { "/riot/board", COAP_GET, _riot_board_handler, NULL },
-#if IS_USED(MODULE_PERIPH_RTC)
-    { "/rtc", COAP_GET, _rtc_handler, NULL },
-#endif
-    { "/temperature", COAP_GET, _temperature_handler, NULL },
-};
-
-static const char *_link_params[] = {
-    ";ct=0;rt=\"count\";obs",
-    NULL
+    { "/gyroscope", COAP_GET, _gyroscope_handler, (void *)&_gyroscope },
+    { "/humidity", COAP_GET, _humidity_handler, (void *)&_humidity },
+    { "/magnetometer", COAP_GET, _magnetometer_handler, (void *)&_magnetometer },
+    { "/pressure", COAP_GET, _pressure_handler, (void *)&_pressure },
+    { "/proximity", COAP_GET, _proximity_handler, (void *)&_proximity },
+    { "/riot-board", COAP_GET, _riot_board_handler, NULL },
+    { "/switch", COAP_GET | COAP_PUT, _switch_handler, (void *)&_switch },
+    { "/temperature", COAP_GET, _temperature_handler, (void *)&_temperature },
 };
 
 static gcoap_listener_t _listener = {
@@ -101,103 +107,22 @@ static gcoap_listener_t _listener = {
     NULL
 };
 
-
-// static msg_t _main_msg_queue[MAIN_QUEUE_SIZE];
-
 void gcoap_server_init(void)
 {
-    /* for the thread running the shell */
-    // msg_init_queue(_main_msg_queue, MAIN_QUEUE_SIZE);
     server_init();
     puts("gcoap server init");
-
 }
 
-/* Adds link format params to resource list */
 static ssize_t _encode_link(const coap_resource_t *resource, char *buf,
-                            size_t maxlen, coap_link_encoder_ctx_t *context) {
-    ssize_t res = gcoap_encode_link(resource, buf, maxlen, context);
-    if (res > 0) {
-        if (_link_params[context->link_pos]
-                && (strlen(_link_params[context->link_pos]) < (maxlen - res))) {
-            if (buf) {
-                memcpy(buf+res, _link_params[context->link_pos],
-                       strlen(_link_params[context->link_pos]));
-            }
-            return res + strlen(_link_params[context->link_pos]);
-        }
-    }
-
-    return res;
-}
-
-#if IS_USED(MODULE_PERIPH_RTC)
-static void _rtc_notify_observers(void *arg)
+                            size_t maxlen, coap_link_encoder_ctx_t *context)
 {
-    (void)arg;
-    struct tm tm_now;
-    if (rtc_get_time(&tm_now)) {
-        DEBUG_PUTS("gcoap_server: RTC error");
-        return;
-    }
-    size_t len;
-    char str_time[20] = "";
-    uint8_t buf[sizeof(coap_udp_hdr_t) + COAP_TOKEN_LENGTH_MAX + 1 + sizeof(str_time)];
-    coap_pkt_t pdu;
-    const coap_resource_t *rtc_resource = NULL;
-    const gcoap_listener_t *listener = NULL;
-    while ((rtc_resource = gcoap_get_resource_by_path_iterator(&listener, rtc_resource, "/rtc"))) {
-        if (!strcmp(rtc_resource->path, "/rtc")) {
-            break; /* exact match */
-        }
-    }
-    if (rtc_resource) {
-        switch (gcoap_obs_init(&pdu, buf, sizeof(buf), rtc_resource)) {
-            case GCOAP_OBS_INIT_OK:
-                len = coap_opt_finish(&pdu, COAP_OPT_FINISH_PAYLOAD);
-                memcpy(pdu.payload, str_time, strftime(str_time, sizeof(str_time), "%Y-%m-%d %H:%M:%S", &tm_now));
-                pdu.payload_len = strlen(str_time);
-                len += pdu.payload_len;
-                if (!gcoap_obs_send(buf, len, rtc_resource)) {
-                    DEBUG_PUTS("gcoap_server: cannot send /rtc notification");
-                }
-                break;
-            case GCOAP_OBS_INIT_UNUSED:
-                DEBUG_PUTS("gcoap_server: no observer for /rtc");
-                break;
-            case GCOAP_OBS_INIT_ERR:
-                DEBUG_PUTS("gcoap_server: error initializing /rtc notification");
-                break;
-        }
-    }
+    return gcoap_encode_link(resource, buf, maxlen, context);
 }
 
-static ssize_t _rtc_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx)
+static ssize_t _stats_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
+                              coap_request_ctx_t *ctx)
 {
     (void)ctx;
-    struct tm tm_now;
-    rtc_get_time(&tm_now);
-    gcoap_resp_init(pdu, buf, len, COAP_CODE_CONTENT);
-    size_t resp_len = coap_opt_finish(pdu, COAP_OPT_FINISH_PAYLOAD);
-    char str_time[20] = "";
-    memcpy(pdu->payload, str_time, strftime(str_time, sizeof(str_time), "%Y-%m-%d %H:%M:%S", &tm_now));
-    pdu->payload_len = strlen(str_time);
-    resp_len += pdu->payload_len;
-    return resp_len;
-}
-#endif
-
-/*
- * Server callback for /cli/stats. Accepts either a GET or a PUT.
- *
- * GET: Returns the count of packets sent by the CLI.
- * PUT: Sets the packet count from an unsigned 16-bit decimal payload.
- */
-static ssize_t _stats_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx)
-{
-    (void)ctx;
-
-    /* read coap method type in packet */
     unsigned method_flag = coap_method2flag(coap_get_code_detail(pdu));
 
     switch (method_flag) {
@@ -205,17 +130,12 @@ static ssize_t _stats_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_re
             gcoap_resp_init(pdu, buf, len, COAP_CODE_CONTENT);
             coap_opt_add_format(pdu, COAP_FORMAT_TEXT);
             size_t resp_len = coap_opt_finish(pdu, COAP_OPT_FINISH_PAYLOAD);
-
-            /* write the response buffer with the request count value */
-            resp_len += fmt_u16_dec((char *)pdu->payload, req_count);
-            return resp_len;
+            return resp_len + fmt_u16_dec((char *)pdu->payload, req_count);
         }
-
         case COAP_PUT: {
             if (pdu->payload_len == 0 || pdu->payload_len > 5) {
                 return gcoap_response(pdu, buf, len, COAP_CODE_BAD_REQUEST);
             }
-
             char payload[6] = { 0 };
             memcpy(payload, pdu->payload, pdu->payload_len);
             for (size_t i = 0; i < pdu->payload_len; i++) {
@@ -223,18 +143,15 @@ static ssize_t _stats_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_re
                     return gcoap_response(pdu, buf, len, COAP_CODE_BAD_REQUEST);
                 }
             }
-
             unsigned long value = strtoul(payload, NULL, 10);
             if (value > UINT16_MAX) {
                 return gcoap_response(pdu, buf, len, COAP_CODE_BAD_REQUEST);
             }
-
             req_count = (uint16_t)value;
             return gcoap_response(pdu, buf, len, COAP_CODE_CHANGED);
         }
     }
-
-    return 0;
+    return gcoap_response(pdu, buf, len, COAP_CODE_METHOD_NOT_ALLOWED);
 }
 
 static ssize_t _riot_board_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
@@ -244,16 +161,12 @@ static ssize_t _riot_board_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
     gcoap_resp_init(pdu, buf, len, COAP_CODE_CONTENT);
     coap_opt_add_format(pdu, COAP_FORMAT_TEXT);
     size_t resp_len = coap_opt_finish(pdu, COAP_OPT_FINISH_PAYLOAD);
-
-    /* write the RIOT board name in the response buffer */
-    if (pdu->payload_len >= strlen(RIOT_BOARD)) {
-        memcpy(pdu->payload, RIOT_BOARD, strlen(RIOT_BOARD));
-        return resp_len + strlen(RIOT_BOARD);
+    size_t board_len = strlen(RIOT_BOARD);
+    if (pdu->payload_len >= board_len) {
+        memcpy(pdu->payload, RIOT_BOARD, board_len);
+        return resp_len + board_len;
     }
-    else {
-        puts("gcoap_cli: msg buffer too small");
-        return gcoap_response(pdu, buf, len, COAP_CODE_INTERNAL_SERVER_ERROR);
-    }
+    return gcoap_response(pdu, buf, len, COAP_CODE_INTERNAL_SERVER_ERROR);
 }
 
 static ssize_t _phydat_response(coap_pkt_t *pdu, uint8_t *buf, size_t len,
@@ -262,12 +175,10 @@ static ssize_t _phydat_response(coap_pkt_t *pdu, uint8_t *buf, size_t len,
     if (dimension < 1 || dimension > (int)PHYDAT_DIM) {
         return gcoap_response(pdu, buf, len, COAP_CODE_INTERNAL_SERVER_ERROR);
     }
-
     gcoap_resp_init(pdu, buf, len, COAP_CODE_CONTENT);
     coap_opt_add_format(pdu, COAP_FORMAT_JSON);
     size_t resp_len = coap_opt_finish(pdu, COAP_OPT_FINISH_PAYLOAD);
     int payload_len;
-
     if (dimension == 1) {
         payload_len = snprintf((char *)pdu->payload, pdu->payload_len,
                                "{\"values\":[%d],\"scale\":%d,\"unit\":%u}",
@@ -285,105 +196,154 @@ static ssize_t _phydat_response(coap_pkt_t *pdu, uint8_t *buf, size_t len,
                                data->val[0], data->val[1], data->val[2],
                                data->scale, (unsigned)data->unit);
     }
-
     if (payload_len < 0 || (size_t)payload_len >= pdu->payload_len) {
         return gcoap_response(pdu, buf, len, COAP_CODE_INTERNAL_SERVER_ERROR);
     }
     return resp_len + (size_t)payload_len;
 }
 
-static ssize_t _temperature_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx)
+static ssize_t _saul_request_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
+                                     coap_request_ctx_t *ctx)
 {
-    (void) ctx;
-    phydat_t temperature;
-    int dimension = saul_get_temperature(&temperature);
-    if (dimension <= 0) {
-        uint8_t code = (dimension == -ENODEV) ? COAP_CODE_SERVICE_UNAVAILABLE
-                                               : COAP_CODE_INTERNAL_SERVER_ERROR;
-        return gcoap_response(pdu, buf, len, code);
+    const saul_selector_t *selector = coap_request_ctx_get_context(ctx);
+    if (!selector) {
+        return gcoap_response(pdu, buf, len, COAP_CODE_INTERNAL_SERVER_ERROR);
     }
-    return _phydat_response(pdu, buf, len, &temperature, dimension);
+    unsigned method_flag = coap_method2flag(coap_get_code_detail(pdu));
+    if (method_flag == COAP_GET) {
+        phydat_t data;
+        int dimension = saul_receiver_read(selector, &data);
+        if (dimension <= 0) {
+            uint8_t code = (dimension == -ENODEV) ? COAP_CODE_SERVICE_UNAVAILABLE
+                                                   : COAP_CODE_INTERNAL_SERVER_ERROR;
+            return gcoap_response(pdu, buf, len, code);
+        }
+        return _phydat_response(pdu, buf, len, &data, dimension);
+    }
+    if (method_flag == COAP_PUT) {
+        if (pdu->payload_len != 1 ||
+            (pdu->payload[0] != '0' && pdu->payload[0] != '1')) {
+            return gcoap_response(pdu, buf, len, COAP_CODE_BAD_REQUEST);
+        }
+        phydat_t state = {
+            .val = { (int16_t)(pdu->payload[0] - '0'), 0, 0 },
+            .unit = UNIT_BOOL,
+            .scale = 0
+        };
+        int written = saul_receiver_write(selector, &state);
+        if (written == -ENOTSUP) {
+            return gcoap_response(pdu, buf, len, COAP_CODE_METHOD_NOT_ALLOWED);
+        }
+        if (written == -ENODEV) {
+            return gcoap_response(pdu, buf, len, COAP_CODE_SERVICE_UNAVAILABLE);
+        }
+        if (written <= 0) {
+            return gcoap_response(pdu, buf, len, COAP_CODE_INTERNAL_SERVER_ERROR);
+        }
+        return gcoap_response(pdu, buf, len, COAP_CODE_CHANGED);
+    }
+    return gcoap_response(pdu, buf, len, COAP_CODE_METHOD_NOT_ALLOWED);
 }
 
-static ssize_t _led_handler(coap_pkt_t* pdu, uint8_t *buf, size_t len, coap_request_ctx_t *ctx)
+static ssize_t _temperature_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
+                                    coap_request_ctx_t *ctx)
 {
-    (void)ctx;
+    (void) ctx;
+    return _saul_request_handler(pdu, buf, len, ctx);
+}
 
-    /* read coap method type in packet */
-    unsigned method_flag = coap_method2flag(coap_get_code_detail(pdu));
+static ssize_t _switch_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
+                               coap_request_ctx_t *ctx)
+{
+    (void) ctx;
+    return _saul_request_handler(pdu, buf, len, ctx);
+}
 
-    switch (method_flag) {
-        case COAP_GET: {
-            phydat_t led_status;
-            int dimension = saul_get_led(&led_status);
-            if (dimension <= 0) {
-                uint8_t code = (dimension == -ENODEV) ? COAP_CODE_SERVICE_UNAVAILABLE
-                                                       : COAP_CODE_INTERNAL_SERVER_ERROR;
-                return gcoap_response(pdu, buf, len, code);
-            }
-            return _phydat_response(pdu, buf, len, &led_status, dimension);
-        }
+static ssize_t _humidity_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
+                                 coap_request_ctx_t *ctx)
+{
+    (void) ctx;
+    return _saul_request_handler(pdu, buf, len, ctx);
+}
 
-        case COAP_PUT: {
-            if (pdu->payload_len == 0 || pdu->payload_len > 3) {
-                return gcoap_response(pdu, buf, len, COAP_CODE_BAD_REQUEST);
-            }
+static ssize_t _pressure_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
+                                 coap_request_ctx_t *ctx)
+{
+    (void) ctx;
+    return _saul_request_handler(pdu, buf, len, ctx);
+}
 
-            char payload[4] = { 0 };
-            memcpy(payload, pdu->payload, pdu->payload_len);
-            for (size_t i = 0; i < pdu->payload_len; i++) {
-                if (payload[i] < '0' || payload[i] > '9') {
-                    return gcoap_response(pdu, buf, len, COAP_CODE_BAD_REQUEST);
-                }
-            }
+static ssize_t _ambient_light_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
+                                      coap_request_ctx_t *ctx)
+{
+    (void) ctx;
+    return _saul_request_handler(pdu, buf, len, ctx);
+}
 
-            unsigned long value = strtoul(payload, NULL, 10);
-            if (value > UINT8_MAX) {
-                return gcoap_response(pdu, buf, len, COAP_CODE_BAD_REQUEST);
-            }
+static ssize_t _proximity_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
+                                  coap_request_ctx_t *ctx)
+{
+    (void) ctx;
+    return _saul_request_handler(pdu, buf, len, ctx);
+}
 
-            phydat_t led_value = {
-                .val = { (int16_t)value, (int16_t)value, (int16_t)value },
-                .unit = UNIT_NONE,
-                .scale = 0
-            };
-            int written = saul_set_led(&led_value);
-            if (written == -ENOTSUP) {
-                return gcoap_response(pdu, buf, len, COAP_CODE_METHOD_NOT_ALLOWED);
-            }
-            if (written <= 0) {
-                return gcoap_response(pdu, buf, len, COAP_CODE_INTERNAL_SERVER_ERROR);
-            }
-            return gcoap_response(pdu, buf, len, COAP_CODE_CHANGED);
-        }
-    }
+static ssize_t _magnetometer_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
+                                     coap_request_ctx_t *ctx)
+{
+    (void) ctx;
+    return _saul_request_handler(pdu, buf, len, ctx);
+}
 
-    return 0;
+static ssize_t _accelerometer_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
+                                      coap_request_ctx_t *ctx)
+{
+    (void) ctx;
+    return _saul_request_handler(pdu, buf, len, ctx);
+}
 
+static ssize_t _gyroscope_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
+                                  coap_request_ctx_t *ctx)
+{
+    (void) ctx;
+    return _saul_request_handler(pdu, buf, len, ctx);
+}
+
+static ssize_t _button_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
+                               coap_request_ctx_t *ctx)
+{
+    (void) ctx;
+    return _saul_request_handler(pdu, buf, len, ctx);
 }
 
 void notify_observers(void)
 {
+    const coap_resource_t *stats_resource = NULL;
+    for (size_t i = 0; i < ARRAY_SIZE(_resources); i++) {
+        if (strcmp(_resources[i].path, "/cli/stats") == 0) {
+            stats_resource = &_resources[i];
+            break;
+        }
+    }
+    if (!stats_resource) {
+        return;
+    }
+
     size_t len;
     uint8_t buf[CONFIG_GCOAP_PDU_BUF_SIZE];
     coap_pkt_t pdu;
-
-    /* send Observe notification for /cli/stats */
-    switch (gcoap_obs_init(&pdu, &buf[0], CONFIG_GCOAP_PDU_BUF_SIZE,
-            &_resources[0])) {
-    case GCOAP_OBS_INIT_OK:
-        DEBUG("gcoap_cli: creating /cli/stats notification\n");
-        coap_opt_add_format(&pdu, COAP_FORMAT_TEXT);
-        len = coap_opt_finish(&pdu, COAP_OPT_FINISH_PAYLOAD);
-        len += fmt_u16_dec((char *)pdu.payload, req_count);
-        gcoap_obs_send(&buf[0], len, &_resources[0]);
-        break;
-    case GCOAP_OBS_INIT_UNUSED:
-        DEBUG("gcoap_cli: no observer for /cli/stats\n");
-        break;
-    case GCOAP_OBS_INIT_ERR:
-        DEBUG("gcoap_cli: error initializing /cli/stats notification\n");
-        break;
+    switch (gcoap_obs_init(&pdu, buf, CONFIG_GCOAP_PDU_BUF_SIZE, stats_resource)) {
+        case GCOAP_OBS_INIT_OK:
+            coap_opt_add_format(&pdu, COAP_FORMAT_TEXT);
+            len = coap_opt_finish(&pdu, COAP_OPT_FINISH_PAYLOAD);
+            len += fmt_u16_dec((char *)pdu.payload, req_count);
+            gcoap_obs_send(buf, len, stats_resource);
+            break;
+        case GCOAP_OBS_INIT_UNUSED:
+            DEBUG("gcoap_cli: no observer for /cli/stats\n");
+            break;
+        case GCOAP_OBS_INIT_ERR:
+            DEBUG("gcoap_cli: error initializing /cli/stats notification\n");
+            break;
     }
 }
 
@@ -392,7 +352,6 @@ void server_init(void)
 #if IS_USED(MODULE_GCOAP_DTLS)
     int res = credman_add(&credential);
     if (res < 0 && res != CREDMAN_EXIST) {
-        /* ignore duplicate credentials */
         printf("gcoap: cannot add credential to system: %d\n", res);
         return;
     }
@@ -402,11 +361,5 @@ void server_init(void)
         printf("gcoap: cannot add credential to DTLS sock: %d\n", res);
     }
 #endif
-
     gcoap_register_listener(&_listener);
-#if IS_USED(MODULE_PERIPH_RTC)
-    static event_periodic_callback_t _ev_pcb_rtc;
-    event_periodic_callback_init(&_ev_pcb_rtc, ZTIMER_MSEC, EVENT_PRIO_MEDIUM, _rtc_notify_observers, NULL);
-    event_periodic_callback_start(&_ev_pcb_rtc, 10 * MS_PER_SEC);
-#endif
 }

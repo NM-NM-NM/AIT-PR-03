@@ -1,8 +1,14 @@
 #pragma once
 
+#include <stdint.h>
+
+#include "saul.h"
 #include "phydat.h"
 
+typedef struct {
+    uint8_t type;
+} saul_selector_t;
+
 void saul_init(void);
-int saul_get_temperature(phydat_t *temperature);
-int saul_get_led(phydat_t *led_data);
-int saul_set_led(const phydat_t *led_data);
+int saul_receiver_read(const saul_selector_t *selector, phydat_t *data);
+int saul_receiver_write(const saul_selector_t *selector, const phydat_t *data);
