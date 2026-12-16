@@ -29,6 +29,7 @@ USEMODULE += phydat
 USEMODULE += saul_reg
 USEMODULE += saul_default
 USEMODULE += shell
+USEMODULE += shell_cmds_default
 USEMODULE += uri_parser
 
 include $(RIOTBASE)/Makefile.include
