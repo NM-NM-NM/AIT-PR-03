@@ -8,10 +8,14 @@
 static saul_reg_t *_find_device(const saul_selector_t *selector)
 {
     saul_reg_t *dev = saul_reg;
+    unsigned occurrence = 0;
 
     while (dev) {
         if (dev->driver && (dev->driver->type == selector->type)) {
-            return dev;
+            if (occurrence == selector->occurrence) {
+                return dev;
+            }
+            occurrence++;
         }
         dev = dev->next;
     }

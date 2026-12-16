@@ -7,6 +7,7 @@
 
 typedef struct {
     uint8_t type;
+    unsigned occurrence;
 } saul_selector_t;
 
 void saul_init(void);

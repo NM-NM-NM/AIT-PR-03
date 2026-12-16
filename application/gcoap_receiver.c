@@ -81,6 +81,8 @@ static const saul_selector_t _accelerometer = { .type = SAUL_SENSE_ACCEL };
 static const saul_selector_t _gyroscope = { .type = SAUL_SENSE_GYRO };
 static const saul_selector_t _button = { .type = SAUL_SENSE_BTN };
 static const saul_selector_t _switch = { .type = SAUL_ACT_SWITCH };
+static const saul_selector_t _led_red = { .type = SAUL_ACT_SWITCH, .occurrence = 0 };
+static const saul_selector_t _led_blue = { .type = SAUL_ACT_SWITCH, .occurrence = 1 };
 
 /* CoAP resources must be sorted by path (ASCII order). */
 static const coap_resource_t _resources[] = {
@@ -90,6 +92,8 @@ static const coap_resource_t _resources[] = {
     { "/cli/stats", COAP_GET | COAP_PUT, _stats_handler, NULL },
     { "/gyroscope", COAP_GET, _gyroscope_handler, (void *)&_gyroscope },
     { "/humidity", COAP_GET, _humidity_handler, (void *)&_humidity },
+    { "/led-blue", COAP_GET | COAP_PUT, _switch_handler, (void *)&_led_blue },
+    { "/led-red", COAP_GET | COAP_PUT, _switch_handler, (void *)&_led_red },
     { "/magnetometer", COAP_GET, _magnetometer_handler, (void *)&_magnetometer },
     { "/pressure", COAP_GET, _pressure_handler, (void *)&_pressure },
     { "/proximity", COAP_GET, _proximity_handler, (void *)&_proximity },
