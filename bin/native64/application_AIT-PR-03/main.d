@@ -1,6 +1,7 @@
 /home/oknos/ait/AIT-PR-03/bin/native64/application_AIT-PR-03/main.o: \
  /home/oknos/ait/AIT-PR-03/main.c /usr/include/stdc-predef.h \
  /home/oknos/ait/AIT-PR-03/bin/native64/riotbuild/riotbuild.h \
+ /usr/lib/gcc/x86_64-linux-gnu/15/include/stdbool.h \
  /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/core/include/stdio.h \
  /usr/include/stdio.h \
  /usr/include/x86_64-linux-gnu/bits/libc-header-start.h \
@@ -53,7 +54,6 @@
  /usr/include/x86_64-linux-gnu/bits/types/__locale_t.h \
  /usr/include/strings.h /usr/include/x86_64-linux-gnu/sys/time.h \
  /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/sys/include/bitfield.h \
- /usr/lib/gcc/x86_64-linux-gnu/15/include/stdbool.h \
  /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/core/lib/include/irq.h \
  /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/cpu/native/include/cpu_conf.h \
  /usr/include/x86_64-linux-gnu/bits/pthreadtypes.h \
@@ -73,6 +73,7 @@
  /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/sys/include/net/cord/ep_standalone.h
 /usr/include/stdc-predef.h:
 /home/oknos/ait/AIT-PR-03/bin/native64/riotbuild/riotbuild.h:
+/usr/lib/gcc/x86_64-linux-gnu/15/include/stdbool.h:
 /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/core/include/stdio.h:
 /usr/include/stdio.h:
 /usr/include/x86_64-linux-gnu/bits/libc-header-start.h:
@@ -129,7 +130,6 @@
 /usr/include/strings.h:
 /usr/include/x86_64-linux-gnu/sys/time.h:
 /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/sys/include/bitfield.h:
-/usr/lib/gcc/x86_64-linux-gnu/15/include/stdbool.h:
 /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/core/lib/include/irq.h:
 /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/cpu/native/include/cpu_conf.h:
 /usr/include/x86_64-linux-gnu/bits/pthreadtypes.h:

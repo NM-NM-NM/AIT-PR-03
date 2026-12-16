@@ -1,4 +1,5 @@
-#include "stdio.h"
+#include <stdbool.h>
+#include <stdio.h>
 
 #include "application/gcoap_receiver.h"
 #include "application/saul_receiver.h"
