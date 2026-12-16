@@ -31,5 +31,7 @@ USEMODULE += saul_default
 USEMODULE += shell
 USEMODULE += shell_cmds_default
 USEMODULE += uri_parser
+USEMODULE += netdev_default
+USEMODULE += auto_init_gnrc_netif
 
 include $(RIOTBASE)/Makefile.include
