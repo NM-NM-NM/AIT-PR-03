@@ -37,5 +37,6 @@ USEMODULE += netdev_default
 USEMODULE += auto_init_gnrc_netif
 
 CFLAGS += "-DCONFIG_CORD_EP=\"AIT-PR-03\""
+CFLAGS += "-DCONFIG_GCOAP_PDU_BUF_SIZE=512"
 
 include $(RIOTBASE)/Makefile.include

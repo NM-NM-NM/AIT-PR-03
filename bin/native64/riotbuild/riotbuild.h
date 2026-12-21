@@ -15,6 +15,7 @@
 #  define MACRO_DEPRECATED
 #endif
 #define CONFIG_CORD_EP "AIT-PR-03"
+#define CONFIG_GCOAP_PDU_BUF_SIZE 512
 #define DEVELHELP 1
 #undef _FORTIFY_SOURCE
 #define _GNU_SOURCE 1
