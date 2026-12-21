@@ -21,6 +21,8 @@
 
 #include "fmt.h"
 #include "net/gcoap.h"
+#include "net/ipv6/addr.h"
+#include "net/gnrc/ipv6/nib/ft.h"
 
 #include "RIOT-AIT-PR/examples/networking/coap/gcoap/gcoap_example.h"
 
@@ -58,6 +60,9 @@ static ssize_t _stats_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
                               coap_request_ctx_t *ctx);
 static ssize_t _saul_request_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
                                      coap_request_ctx_t *ctx);
+static ssize_t _ipv6_default_route_handler(coap_pkt_t *pdu, uint8_t *buf,
+                                           size_t len,
+                                           coap_request_ctx_t *ctx);
 static ssize_t _temperature_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
                                     coap_request_ctx_t *ctx);
 static ssize_t _switch_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
@@ -92,6 +97,7 @@ static const coap_resource_t _resources[] = {
     { "/cli/stats", COAP_GET | COAP_PUT, _stats_handler, NULL },
     { "/gyroscope", COAP_GET, _gyroscope_handler, (void *)&_gyroscope },
     { "/humidity", COAP_GET, _humidity_handler, (void *)&_humidity },
+    { "/ipv6/default-route", COAP_GET, _ipv6_default_route_handler, NULL },
     { "/led-blue", COAP_GET | COAP_PUT, _switch_handler, (void *)&_led_blue },
     { "/led-red", COAP_GET | COAP_PUT, _switch_handler, (void *)&_led_red },
     { "/magnetometer", COAP_GET, _magnetometer_handler, (void *)&_magnetometer },
@@ -171,6 +177,42 @@ static ssize_t _riot_board_handler(coap_pkt_t *pdu, uint8_t *buf, size_t len,
         return resp_len + board_len;
     }
     return gcoap_response(pdu, buf, len, COAP_CODE_INTERNAL_SERVER_ERROR);
+}
+
+static ssize_t _ipv6_default_route_handler(coap_pkt_t *pdu, uint8_t *buf,
+                                           size_t len,
+                                           coap_request_ctx_t *ctx)
+{
+    (void)ctx;
+
+    void *state = NULL;
+    gnrc_ipv6_nib_ft_t route;
+
+    while (gnrc_ipv6_nib_ft_iter(NULL, 0, &state, &route)) {
+        if ((route.dst_len == 0) && route.primary) {
+            char next_hop[IPV6_ADDR_MAX_STR_LEN];
+            ipv6_addr_to_str(next_hop, &route.next_hop,
+                             sizeof(next_hop));
+
+            gcoap_resp_init(pdu, buf, len, COAP_CODE_CONTENT);
+            coap_opt_add_format(pdu, COAP_FORMAT_JSON);
+            size_t resp_len = coap_opt_finish(pdu,
+                                              COAP_OPT_FINISH_PAYLOAD);
+
+            int payload_len = snprintf((char *)pdu->payload,
+                                       pdu->payload_len,
+                                       "{\"nextHop\":\"%s\",\"interface\":%u}",
+                                       next_hop, (unsigned)route.iface);
+            if ((payload_len < 0) ||
+                ((size_t)payload_len >= pdu->payload_len)) {
+                return gcoap_response(pdu, buf, len,
+                                      COAP_CODE_INTERNAL_SERVER_ERROR);
+            }
+            return resp_len + (size_t)payload_len;
+        }
+    }
+
+    return gcoap_response(pdu, buf, len, COAP_CODE_SERVICE_UNAVAILABLE);
 }
 
 static ssize_t _phydat_response(coap_pkt_t *pdu, uint8_t *buf, size_t len,

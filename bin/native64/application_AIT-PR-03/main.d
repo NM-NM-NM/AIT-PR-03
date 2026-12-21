@@ -70,6 +70,7 @@
  /usr/include/asm-generic/errno.h /usr/include/asm-generic/errno-base.h \
  /usr/include/x86_64-linux-gnu/bits/types/error_t.h \
  /home/oknos/ait/AIT-PR-03/application/gcoap_sender.h \
+ /home/oknos/ait/AIT-PR-03/application/cord_rd_discovery.h \
  /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/sys/include/net/cord/ep_standalone.h
 /usr/include/stdc-predef.h:
 /home/oknos/ait/AIT-PR-03/bin/native64/riotbuild/riotbuild.h:
@@ -149,4 +150,5 @@
 /usr/include/asm-generic/errno-base.h:
 /usr/include/x86_64-linux-gnu/bits/types/error_t.h:
 /home/oknos/ait/AIT-PR-03/application/gcoap_sender.h:
+/home/oknos/ait/AIT-PR-03/application/cord_rd_discovery.h:
 /home/oknos/ait/AIT-PR-03/RIOT-AIT-PR/sys/include/net/cord/ep_standalone.h:

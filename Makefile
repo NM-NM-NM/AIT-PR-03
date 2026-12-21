@@ -20,6 +20,7 @@ SRC = main.c
 SRC += application/gcoap_receiver.c
 SRC += application/gcoap_sender.c
 SRC += application/saul_receiver.c
+SRC += application/cord_rd_discovery.c
 
 USEMODULE += gcoap
 USEMODULE += gnrc_sock_udp
