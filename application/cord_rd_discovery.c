@@ -16,7 +16,8 @@
 #include "cord_rd_discovery.h"
 
 #define RD_DISCOVERY_THREAD_STACKSIZE (THREAD_STACKSIZE_MAIN)
-#define RD_DISCOVERY_INTERVAL_MS     (5000U)
+#define RD_RETRY_INTERVAL_MS          (5000U)
+#define RD_UPDATE_INTERVAL_MS         (30U * 60U * 1000U)
 
 static char _thread_stack[RD_DISCOVERY_THREAD_STACKSIZE];
 static bool _registration_attempted;
@@ -124,7 +125,7 @@ static void *_discovery_thread(void *arg)
         gnrc_ipv6_nib_ft_t route;
         if (!_get_primary_default_route(&route)) {
             puts("CoRE RD discovery: no IPv6 default route found; retrying");
-            ztimer_sleep(ZTIMER_MSEC, RD_DISCOVERY_INTERVAL_MS);
+            ztimer_sleep(ZTIMER_MSEC, RD_RETRY_INTERVAL_MS);
             continue;
         }
 
@@ -132,15 +133,32 @@ static void *_discovery_thread(void *arg)
         if (ipv6_addr_to_str(next_hop_str, &route.next_hop,
                              sizeof(next_hop_str)) == NULL) {
             puts("CoRE RD discovery error: unable to convert default-route next hop to IPv6 text");
-            ztimer_sleep(ZTIMER_MSEC, RD_DISCOVERY_INTERVAL_MS);
+            ztimer_sleep(ZTIMER_MSEC, RD_RETRY_INTERVAL_MS);
             continue;
         }
         printf("CoRE RD discovery: default route next hop %s via interface %u\n",
                next_hop_str, (unsigned)route.iface);
 
         if (_registration_attempted) {
-            puts("CoRE RD discovery: endpoint already registered; checking periodically");
-            ztimer_sleep(ZTIMER_MSEC, RD_DISCOVERY_INTERVAL_MS);
+            int update_result = cord_ep_update();
+            if (update_result == CORD_EP_OK) {
+                ztimer_sleep(ZTIMER_MSEC, RD_UPDATE_INTERVAL_MS);
+            }
+            else {
+                _registration_attempted = false;
+                switch (update_result) {
+                    case CORD_EP_TIMEOUT:
+                        puts("CoRE RD discovery error: registration update timed out");
+                        break;
+                    case CORD_EP_NORD:
+                        puts("CoRE RD discovery error: no active registration for update");
+                        break;
+                    default:
+                        puts("CoRE RD discovery error: registration update failed");
+                        break;
+                }
+                ztimer_sleep(ZTIMER_MSEC, RD_RETRY_INTERVAL_MS);
+            }
             continue;
         }
 
@@ -161,7 +179,7 @@ static void *_discovery_thread(void *arg)
         if (result != CORD_EP_OK) {
             _print_discovery_result(result);
             puts("CoRE RD discovery: retrying in 5 seconds");
-            ztimer_sleep(ZTIMER_MSEC, RD_DISCOVERY_INTERVAL_MS);
+            ztimer_sleep(ZTIMER_MSEC, RD_RETRY_INTERVAL_MS);
             continue;
         }
 
@@ -172,13 +190,14 @@ static void *_discovery_thread(void *arg)
         result = cord_ep_register(&rd_endpoint, registration_interface);
         if (result == CORD_EP_OK) {
             _registration_attempted = true;
-        }
-        _print_registration_result(result);
-        if (result != CORD_EP_OK) {
-            puts("CoRE RD discovery: retrying in 5 seconds");
+            _print_registration_result(result);
+            ztimer_sleep(ZTIMER_MSEC, RD_UPDATE_INTERVAL_MS);
+            continue;
         }
 
-        ztimer_sleep(ZTIMER_MSEC, RD_DISCOVERY_INTERVAL_MS);
+        _print_registration_result(result);
+        puts("CoRE RD discovery: retrying in 5 seconds");
+        ztimer_sleep(ZTIMER_MSEC, RD_RETRY_INTERVAL_MS);
     }
 
     return NULL;
