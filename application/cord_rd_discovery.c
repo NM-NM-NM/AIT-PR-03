@@ -27,7 +27,17 @@ static bool _get_primary_default_route(gnrc_ipv6_nib_ft_t *route)
     gnrc_ipv6_nib_ft_t entry;
 
     while (gnrc_ipv6_nib_ft_iter(NULL, 0, &state, &entry)) {
-        if ((entry.dst_len == 0) && entry.primary) {
+        char dst_str[IPV6_ADDR_MAX_STR_LEN];
+        char next_hop_str[IPV6_ADDR_MAX_STR_LEN];
+
+        ipv6_addr_to_str(dst_str, &entry.dst, sizeof(dst_str));
+        ipv6_addr_to_str(next_hop_str, &entry.next_hop,
+                         sizeof(next_hop_str));
+        printf("CoRE RD discovery: NIB route dst=%s/%u next-hop=%s iface=%u primary=%u\n",
+               dst_str, (unsigned)entry.dst_len, next_hop_str,
+               (unsigned)entry.iface, (unsigned)entry.primary);
+
+        if (entry.dst_len == 0) {
             *route = entry;
             return true;
         }
